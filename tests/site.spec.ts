@@ -205,3 +205,27 @@ test('feedback entry explains public account requirements on home and article', 
     expect(size.content).toBeLessThanOrEqual(size.viewport + 1);
   }
 });
+
+
+test('article feedback preserves context and requires an intentional public submission', async ({ page }) => {
+  await page.goto(release);
+  const panel = page.getByRole('region', { name: '還沒解決你的問題？' });
+  await panel.scrollIntoViewIfNeeded();
+  await expect(panel).toBeVisible();
+  const links = panel.locator('[data-article-feedback]');
+  await expect(links).toHaveCount(3);
+  for (const link of await links.all()) {
+    const url = new URL((await link.getAttribute('href'))!);
+    expect(url.origin).toBe('https://github.com');
+    expect(url.searchParams.get('template')).toBe('player-feedback.yml');
+    expect(url.searchParams.get('page')).toBe(`https://s235038.github.io${release}`);
+    expect(url.searchParams.get('kind')).toBeTruthy();
+    await expect(link).toHaveAttribute('aria-describedby', 'article-feedback-notice');
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await expect(panel).toContainText('並非匿名回報');
+  await expect(panel).toContainText('不會立即送出');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  await panel.getByRole('link', { name: '先搜尋其他攻略' }).click();
+  await expect(page.locator('#guide-query')).toBeVisible();
+});
