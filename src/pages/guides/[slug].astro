@@ -2,6 +2,7 @@
 import { render, type CollectionEntry } from 'astro:content'
 import Base from '../../layouts/Base.astro'
 import Icon from '../../components/Icon.astro'
+import FeedbackDraft from '../../components/FeedbackDraft.astro'
 import { categories, dateLabel, listGuides, paths, statusLabels } from '../../lib/content'
 
 export async function getStaticPaths() {
@@ -154,11 +155,13 @@ const structuredData = {
         <div class="feedback-heading">
           <span class="feedback-eyebrow">一起讓攻略更準確</span>
           <h2 id="article-feedback-title">還沒解決你的問題？</h2>
-          <p>選擇回報類型，文章網址會自動帶入。玩家線索核對後才會更新攻略。</p>
+          <p>先整理問題，再決定是否公開回報。文章網址會自動帶入，玩家線索核對後才會更新攻略。</p>
         </div>
         <ol class="feedback-steps" aria-label="回報流程">
           <li><span>01</span> 選擇類型</li><li><span>02</span> 在 GitHub 補充情境</li><li><span>03</span> 確認後公開送出</li>
         </ol>
+        <FeedbackDraft page={canonical} kinds={feedbackKinds} />
+        <p class="feedback-disclosure">也可以略過草稿，直接前往 GitHub 選擇下列類型填寫：</p>
         <div class="feedback-options">
           {feedbackKinds.map((kind, index) => {
             const url = new URL(feedbackURL)
