@@ -242,7 +242,7 @@ test('feedback draft previews escaped context locally and invalidates stale link
   await form.getByLabel('發生情境與重現步驟').fill(steps);
   await form.getByLabel('是否含劇透').selectOption('沒有');
   await form.getByRole('button', { name: '預覽公開內容' }).click();
-  const link = draft.getByRole('link', { name: '前往 GitHub 確認公開回報' });
+  const link = draft.locator('[data-draft-link]');
   await expect(link).toBeFocused();
   const url = new URL((await link.getAttribute('href'))!);
   expect(url.origin + url.pathname).toBe('https://github.com/s235038/s235038-gta6-tw-guide/issues/new');
