@@ -190,3 +190,101 @@ test('source references open separately without navigating away from the guide',
   }
   await expect(page.locator('.source-note')).toContainText('攻略重點已整理在本站');
 });
+
+test('feedback entry explains public account requirements on home and article', async ({ page }) => {
+  for (const route of [base, release]) {
+    await page.goto(route);
+    const entry = page.getByRole('link', { name: '攻略回饋（GitHub，公開）' });
+    await entry.scrollIntoViewIfNeeded();
+    await expect(entry).toBeVisible();
+    await expect(entry).toHaveAttribute('href', 'https://github.com/s235038/s235038-gta6-tw-guide/issues/new?template=player-feedback.yml');
+    await expect(entry).toHaveAttribute('aria-describedby', 'feedback-notice');
+    await expect(page.locator('#feedback-notice')).toContainText('需 GitHub 帳號');
+    await expect(page.locator('#feedback-notice')).toContainText('會公開');
+    const size = await page.evaluate(() => ({ viewport: innerWidth, content: document.documentElement.scrollWidth }));
+    expect(size.content).toBeLessThanOrEqual(size.viewport + 1);
+  }
+});
+
+
+test('article feedback preserves context and requires an intentional public submission', async ({ page }) => {
+  await page.goto(release);
+  const panel = page.getByRole('region', { name: '還沒解決你的問題？' });
+  await panel.scrollIntoViewIfNeeded();
+  await expect(panel).toBeVisible();
+  const links = panel.locator('[data-article-feedback]');
+  await expect(links).toHaveCount(3);
+  for (const link of await links.all()) {
+    const url = new URL((await link.getAttribute('href'))!);
+    expect(url.origin).toBe('https://github.com');
+    expect(url.searchParams.get('template')).toBe('player-feedback.yml');
+    expect(url.searchParams.get('page')).toBe(`https://s235038.github.io${release}`);
+    expect(url.searchParams.get('kind')).toBeTruthy();
+    await expect(link).toHaveAttribute('aria-describedby', 'article-feedback-notice');
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await expect(panel).toContainText('並非匿名回報');
+  await expect(panel).toContainText('不會立即送出');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  await panel.getByRole('link', { name: '先搜尋其他攻略' }).click();
+  await expect(page.locator('#guide-query')).toBeVisible();
+});
+
+test('feedback draft previews escaped context locally and invalidates stale links', async ({ page }) => {
+  await page.goto(release);
+  const draft = page.locator('[data-feedback-draft]');
+  const form = page.getByRole('form', { name: '整理回報草稿' });
+  const outgoing: string[] = [];
+  page.on('request', request => outgoing.push(request.url()));
+  const steps = '按下收藏後沒有變化\n預期保留收藏 <script>alert(1)</script>';
+  await form.getByLabel('回報類型').selectOption('網站搜尋、收藏或閱讀問題');
+  await form.getByLabel('遊戲平台或瀏覽裝置').fill('iPhone Safari');
+  await form.getByLabel('發生情境與重現步驟').fill(steps);
+  await form.getByLabel('是否含劇透').selectOption('沒有');
+  await form.getByRole('button', { name: '預覽公開內容' }).click();
+  const link = draft.locator('[data-draft-link]');
+  await expect(link).toBeFocused();
+  const url = new URL((await link.getAttribute('href'))!);
+  expect(url.origin + url.pathname).toBe('https://github.com/s235038/s235038-gta6-tw-guide/issues/new');
+  expect(Object.fromEntries(url.searchParams)).toEqual({ template: 'player-feedback.yml', page: `https://s235038.github.io${release}`, kind: '網站搜尋、收藏或閱讀問題', platform: 'iPhone Safari', steps, spoiler: '沒有' });
+  await expect(draft.locator('[data-preview="steps"]')).toHaveText(steps);
+  await expect(draft.locator('[data-preview] script')).toHaveCount(0);
+  expect(outgoing).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await form.getByLabel('發生情境與重現步驟').fill('修正後的新描述');
+  await expect(link).toBeHidden();
+  await expect(link).not.toHaveAttribute('href');
+  await form.getByRole('button', { name: '預覽公開內容' }).click();
+  expect(new URL((await link.getAttribute('href'))!).searchParams.get('steps')).toBe('修正後的新描述');
+  await form.getByRole('button', { name: '清除草稿' }).click();
+  await expect(form.getByLabel('發生情境與重現步驟')).toHaveValue('');
+  await expect(link).toBeHidden();
+  await expect(draft.getByRole('status')).toContainText('沒有送出任何回報');
+});
+
+test('feedback draft rejects blank text and does not retain text after reload', async ({ page }) => {
+  await page.goto(release);
+  const form = page.getByRole('form', { name: '整理回報草稿' });
+  await form.getByLabel('發生情境與重現步驟').fill('   ');
+  await form.getByRole('button', { name: '預覽公開內容' }).click();
+  await expect(page.locator('[data-draft-status]')).toContainText('請填寫');
+  await expect(page.locator('[data-draft-link]')).toBeHidden();
+  await form.getByLabel('發生情境與重現步驟').fill('重新整理不保留的測試草稿');
+  await page.reload();
+  await expect(form.getByLabel('發生情境與重現步驟')).toHaveValue('');
+  await expect(page.locator('[data-draft-link]')).toBeHidden();
+});
+
+test('feedback has working direct links when JavaScript is disabled', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  const page = await context.newPage();
+  try {
+    await page.goto(release);
+    await expect(page.locator('[data-feedback-draft]')).toBeHidden();
+    const links = page.locator('[data-article-feedback]');
+    await expect(links).toHaveCount(3);
+    await expect(links.first()).toBeVisible();
+    expect(new URL((await links.first().getAttribute('href'))!).searchParams.get('page')).toBe(`https://s235038.github.io${release}`);
+  } finally { await context.close(); }
+});

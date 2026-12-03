@@ -2,6 +2,7 @@
 import { render, type CollectionEntry } from 'astro:content'
 import Base from '../../layouts/Base.astro'
 import Icon from '../../components/Icon.astro'
+import FeedbackDraft from '../../components/FeedbackDraft.astro'
 import { categories, dateLabel, listGuides, paths, statusLabels } from '../../lib/content'
 
 export async function getStaticPaths() {
@@ -36,6 +37,10 @@ const { id, data } = guide
 const category = categories.find(item => item.id === data.category)!
 const canonical = new URL(paths.article(id), Astro.site).href
 const categoryLink = `${paths.home}?category=${category.id}#guides`
+const feedbackURL = new URL('https://github.com/s235038/s235038-gta6-tw-guide/issues/new')
+feedbackURL.searchParams.set('template', 'player-feedback.yml')
+feedbackURL.searchParams.set('page', canonical)
+const feedbackKinds = ['攻略資訊錯誤', '遊戲卡點或想看的攻略', '網站搜尋、收藏或閱讀問題']
 const siteTitle = 'G6 台灣攻略資料庫'
 const articleData = {
   '@type': 'Article',
@@ -146,6 +151,29 @@ const structuredData = {
           </ul>
         </section>
       </div>
+      <section class="feedback-panel" aria-labelledby="article-feedback-title">
+        <div class="feedback-heading">
+          <span class="feedback-eyebrow">一起讓攻略更準確</span>
+          <h2 id="article-feedback-title">還沒解決你的問題？</h2>
+          <p>先整理問題，再決定是否公開回報。文章網址會自動帶入，玩家線索核對後才會更新攻略。</p>
+        </div>
+        <ol class="feedback-steps" aria-label="回報流程">
+          <li><span>01</span> 選擇類型</li><li><span>02</span> 在 GitHub 補充情境</li><li><span>03</span> 確認後公開送出</li>
+        </ol>
+        <FeedbackDraft page={canonical} kinds={feedbackKinds} />
+        <p class="feedback-disclosure">也可以略過草稿，直接前往 GitHub 選擇下列類型填寫：</p>
+        <div class="feedback-options">
+          {feedbackKinds.map((kind, index) => {
+            const url = new URL(feedbackURL)
+            url.searchParams.set('kind', kind)
+            return <a href={url.href} aria-describedby="article-feedback-notice" data-article-feedback>
+              <span class="feedback-number">0{index + 1}</span><span>{kind}</span><span aria-hidden="true">↗</span>
+            </a>
+          })}
+        </div>
+        <p id="article-feedback-notice" class="feedback-disclosure">需 GitHub 帳號，內容與帳號名稱會公開，並非匿名回報。請勿填寫個資、兌換碼或上傳含私人資訊的截圖。點選只會開啟填寫頁，不會立即送出。</p>
+        <a class="feedback-search" href={paths.guides}>先搜尋其他攻略 →</a>
+      </section>
       {related.length > 0 && (
         <section class="related-section">
           <h2>延伸閱讀</h2>
@@ -181,6 +209,19 @@ const structuredData = {
 </script>
 
 <style>
+  .feedback-panel { margin-top: 2rem; padding: clamp(1rem, 4vw, 2rem); border: 1px solid #66516e; border-radius: 1.25rem; background: linear-gradient(145deg, #2c2038, #181926); }
+  .feedback-eyebrow { color: #f3b1ba; font-size: .85rem; letter-spacing: .08em; }
+  .feedback-heading h2 { margin: .5rem 0; font-size: clamp(1.4rem, 4vw, 1.9rem); }
+  .feedback-heading p, .feedback-disclosure { color: #cdc6da; line-height: 1.75; }
+  .feedback-steps { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .7rem 1.2rem; font-size: .85rem; color: #ddd3e5; }
+  .feedback-steps span { color: #f3b1ba; margin-right: .3rem; }
+  .feedback-options { display: grid; gap: .65rem; margin-block: 1.25rem; }
+  .feedback-options a { display: flex; align-items: center; gap: .8rem; min-height: 56px; padding: .8rem 1rem; border: 1px solid #655775; border-radius: .75rem; color: #fff3ff; background: #282136; text-decoration: none; overflow-wrap: anywhere; }
+  .feedback-options a:hover { background: #3a2a46; border-color: #f3b1ba; }
+  .feedback-options a > span:nth-child(2) { flex: 1; }
+  .feedback-number { color: #f3b1ba; font-size: .8rem; }
+  .feedback-disclosure { font-size: .85rem; padding-top: .8rem; border-top: 1px solid #51435d; }
+  .feedback-search { display: inline-block; min-height: 44px; padding-block: .65rem; color: #f3b1ba; text-underline-offset: .2em; }
   .article-shell { max-width: 860px; padding-block: clamp(1.5rem, 5vw, 4rem) 4.5rem; }
   .breadcrumbs, .article-badges, .article-actions, .article-dates, .article-tags {
     display: flex; flex-wrap: wrap; align-items: center; gap: .55rem .8rem;

@@ -1,0 +1,70 @@
+---
+interface Props { page: string; kinds: string[] }
+const { page, kinds } = Astro.props
+---
+<div class="draft" data-feedback-draft data-page={page} hidden>
+  <h3>整理回報草稿</h3>
+  <p id="draft-privacy">草稿只留在這個頁面，不會儲存或自動傳送。前往 GitHub 時，填寫內容會放進網址；請先移除個資。離開或重新整理會清除草稿。</p>
+  <form autocomplete="off" aria-label="整理回報草稿" aria-describedby="draft-privacy">
+    <label>回報類型<select name="kind" required>{kinds.map(kind => <option>{kind}</option>)}</select></label>
+    <label>遊戲平台或瀏覽裝置（選填）<input name="platform" maxlength="80" placeholder="例如：PS5 或 iPhone Safari" autocomplete="off" /></label>
+    <label>發生情境與重現步驟<textarea name="steps" required maxlength="300" rows="5" placeholder="目前進度 → 做了什麼 → 畫面提示 → 預期結果" aria-describedby="draft-limit"></textarea></label>
+    <small id="draft-limit">最多 300 字；請勿填入真名、聯絡方式、帳號、兌換碼或私人連結。</small>
+    <label>是否含劇透<select name="spoiler" required><option>不確定</option><option>沒有</option><option>有</option></select></label>
+    <div class="draft-actions"><button class="button button-primary" type="submit">預覽公開內容</button><button class="button button-secondary" type="reset">清除草稿</button></div>
+  </form>
+  <div class="draft-preview" data-draft-preview hidden>
+    <h3>送出前，先檢查這些內容</h3>
+    <p>尚未送出。下方連結只會開啟 GitHub 表單，登入後仍須檢查並自行按下送出。</p>
+    <dl><dt>文章</dt><dd data-preview="page"></dd><dt>類型</dt><dd data-preview="kind"></dd><dt>平台／裝置</dt><dd data-preview="platform"></dd><dt>情境與步驟</dt><dd data-preview="steps"></dd><dt>劇透</dt><dd data-preview="spoiler"></dd></dl>
+    <a class="button button-primary" data-draft-link aria-describedby="article-feedback-notice">前往 GitHub 確認公開回報</a>
+  </div>
+  <p role="status" data-draft-status></p>
+</div>
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-feedback-draft]')) {
+    const form = root.querySelector<HTMLFormElement>('form')!
+    const preview = root.querySelector<HTMLElement>('[data-draft-preview]')!
+    const link = root.querySelector<HTMLAnchorElement>('[data-draft-link]')!
+    const status = root.querySelector<HTMLElement>('[data-draft-status]')!
+    const invalidate = () => { preview.hidden = true; link.removeAttribute('href'); status.textContent = '' }
+    root.hidden = false
+    form.addEventListener('input', invalidate)
+    form.addEventListener('change', invalidate)
+    form.addEventListener('reset', () => { invalidate(); status.textContent = '草稿已清除，沒有送出任何回報。' })
+    form.addEventListener('submit', event => {
+      event.preventDefault()
+      invalidate()
+      const data = new FormData(form)
+      const fields: Record<string, string> = { page: root.dataset.page! }
+      for (const key of ['kind', 'platform', 'steps', 'spoiler']) fields[key] = String(data.get(key) || '').trim()
+      if (!fields.steps) { status.textContent = '請填寫發生情境與重現步驟。'; form.querySelector<HTMLTextAreaElement>('textarea')!.focus(); return }
+      const url = new URL('https://github.com/s235038/s235038-gta6-tw-guide/issues/new')
+      url.searchParams.set('template', 'player-feedback.yml')
+      for (const [key, value] of Object.entries(fields)) url.searchParams.set(key, value)
+      for (const output of root.querySelectorAll<HTMLElement>('[data-preview]')) output.textContent = fields[output.dataset.preview!] || '未填寫'
+      link.href = url.href
+      preview.hidden = false
+      status.textContent = '草稿預覽已準備好；尚未送出。修改任一欄位後，請重新預覽。'
+      link.focus()
+    })
+  }
+</script>
+<style>
+  .draft { margin-top: 1.5rem; padding: clamp(.85rem, 3vw, 1.4rem); background: #151521; border: 1px solid #665775; border-radius: 1rem; }
+  h3 { margin: 0 0 .7rem; font-size: 1.2rem; color: #fff3ff; }
+  p { color: #cdc6da; line-height: 1.75; }
+  form { display: grid; gap: .9rem; }
+  label { display: grid; gap: .5rem; color: #eee6f6; font-size: 1rem; }
+  input, textarea, select { width: 100%; min-width: 0; min-height: 48px; box-sizing: border-box; font: inherit; color: #fff3ff; background: #262234; border: 1px solid #8a789a; border-radius: .6rem; padding: .75rem; }
+  textarea { resize: vertical; line-height: 1.65; }
+  input::placeholder, textarea::placeholder { color: #bbb1ca; }
+  small { color: #cdc6da; font-size: .875rem; line-height: 1.6; }
+  .draft-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .3rem; }
+  .button { min-height: 48px; }
+  .draft-preview { border-top: 1px solid #665775; padding-top: 1.3rem; margin-top: 1.4rem; }
+  dt { margin-top: .8rem; color: #f3b1ba; font-size: .875rem; }
+  dd { margin: .25rem 0 0; color: #eee6f6; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+  [data-draft-link] { width: 100%; box-sizing: border-box; text-align: center; white-space: normal; }
+  [data-draft-status]:empty { margin: 0; }
+</style>
