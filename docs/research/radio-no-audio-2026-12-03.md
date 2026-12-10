@@ -44,3 +44,19 @@ https://support.rockstargames.com/articles/3y2wC6RnyZReZ1B30vU8gg/in-game-radio-
 | 實況或錄影，要靜音授權音樂 | Mute Licensed Music：On | 解釋可能無聲的設定原因，保留讀者原先的靜音選擇。 |
 
 本次只更新未發布研究文件，不修改 PR #5、main 或公開文章。剩餘台灣介面與實機驗收門檻維持不變。沒有產品介面突破，不宣稱已部署或已通過新 CI。
+
+
+## 2026-12-10 補證：先區分音樂設定與版本故障
+
+官方支援首頁已連到〈GTAVI Title Update 930.087.001 Notes (PS5 / XBOX Series X|S)〉：
+https://support.rockstargames.com/articles/2Xfk96a8GyQSMKFrogTzNL/gtavi-title-update-930-087-001-notes-ps5-xbox-series-x-or-s
+
+本次直接讀取全文。頁首 Last Updated 仍為 2026-11-30，但內文含 2026-12-08 區段；保留這項日期差異，不自行修正官方時間或推斷另一個版本號。
+
+- 11 月 30 日區段列有音訊缺失／不同步修正；因此電台設定排查不可描述成所有無聲問題的通用解法。
+- 12 月 8 日區段列有任務無法推進與自動存檔改善。這是官方修正聲明，本站尚未實機重現或複驗，也不保證個別存檔已恢復。
+- 適用平台以來源標題的 PS5、Xbox Series X|S 為限；不延伸到 PC 或 GTA V。
+
+後續文章流程：先確認「只有授權音樂無聲／其他聲音也缺失」，再收集平台、安裝版本與發生條件，分流到設定說明或官方版本修正來源。正式刊登前核對主機實際版本、台灣介面與更新操作，不臆測修復所需步驟，不要求刪除存檔。
+
+此證據也對應 CONTENT_BACKLOG.md 的「下一個主線找不到／任務推不動」需求，但需求量與 Search Console 數據仍未知；不據此新增重複 PR。PR #5 的真實裝置與 GitHub 預填驗收仍待完成。本次只有研究更新，未修改公開文章或執行程式。
