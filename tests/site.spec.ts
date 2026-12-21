@@ -190,3 +190,24 @@ test('source references open separately without navigating away from the guide',
   }
   await expect(page.locator('.source-note')).toContainText('攻略重點已整理在本站');
 });
+
+
+test('settings guide routes readers from home to a matching answer and keeps saved access', async ({ page }) => {
+  await page.goto(base);
+  await page.locator('#start').getByRole('link', { name: /字幕太小、操作不順/ }).click();
+  await expect(page).toHaveURL(new RegExp(`${base}guides/first-hour/$`));
+  const jumps = page.getByRole('navigation', { name: '依設定問題找答案' });
+  for (const label of ['字幕看不清楚', '找不到操作按鍵', '瞄準或視角不順', '鏡頭晃動不舒服']) {
+    const link = jumps.getByRole('link', { name: new RegExp(label) });
+    expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    const target = await link.getAttribute('href');
+    await link.click();
+    const heading = page.locator(`[id="${target!.slice(1)}"]`);
+    await expect(heading).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  }
+  const save = page.locator('main [data-save="first-hour"]');
+  await save.click();
+  await page.reload();
+  await expect(save).toHaveAttribute('aria-pressed', 'true');
+});

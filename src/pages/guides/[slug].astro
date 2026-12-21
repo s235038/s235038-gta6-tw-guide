@@ -227,6 +227,12 @@ const structuredData = {
   .prose :global(blockquote) { border-inline-start: 3px solid #f38aa0; padding: .45rem 1rem; margin: 1.15rem 0; background: #211927; }
   .prose :global(blockquote p:last-child) { margin: 0; }
   .prose :global(a) { text-decoration: underline; }
+  .prose :global(.answer-jumps) { display: grid; gap: .65rem; margin: 1.2rem 0 1.8rem; }
+  .prose :global(.answer-jumps a) { display: grid; gap: .2rem; min-height: 48px; padding: .9rem 1rem; border: 1px solid #675078; border-radius: 12px; background: #251e32; text-decoration: none; }
+  .prose :global(.answer-jumps a:hover) { border-color: #f38aa0; background: #30243e; }
+  .prose :global(.answer-jumps strong) { color: #fff3ff; }
+  .prose :global(.answer-jumps span) { color: #c8c0d3; font-size: .9rem; }
+  @media (min-width: 600px) { .prose :global(.answer-jumps) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .prose :global(table) { width: 100%; border-collapse: collapse; margin-bottom: 1rem; font-size: .94rem; }
   .prose :global(td), .prose :global(th) { border: 1px solid #49435d; padding: .55rem; text-align: start; vertical-align: top; }
   .prose :global(th) { color: #fff3ff; background: #252139; }
