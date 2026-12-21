@@ -10,7 +10,7 @@ const spoilerFree = guides.filter(({ data }) => !data.spoiler);
 const recent = spoilerFree.slice(0, 3);
 const starterPicks = [
   { id: 'editions', label: '購買前', title: '比較台灣販售版本', icon: 'news' },
-  { id: 'first-hour', label: '第一次遊玩', title: '調整字幕、按鍵與畫面', icon: 'guide' },
+  { id: 'first-hour', label: '第一次遊玩', title: '字幕太小、操作不順？先調設定', icon: 'guide' },
   { id: 'faq', label: '有疑問時', title: '查繁中、離線和下載問題', icon: 'faq' },
 ].filter(pick => spoilerFree.some(guide => guide.id === pick.id));
 const release = guides.find(({ id }) => id === 'release-platforms');
